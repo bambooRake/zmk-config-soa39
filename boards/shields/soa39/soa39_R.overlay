@@ -2,9 +2,6 @@
 #include <dt-bindings/zmk/input_transform.h>
 #include <dt-bindings/input/input-event-codes.h>
 #include <input/processors.dtsi>
-#include <behaviors/input_gestures_accel.dtsi>
-#include <behaviors/input_pointer_inertia.dtsi>
-#include <behaviors/input_axis_lock.dtsi>
 
 &default_transform {
     col-offset = <5>;
@@ -20,75 +17,7 @@
             ;
 };
 
-// カーソル加速 (oleksandrmaslov/zmk-pointing-acceleration)
-// ボールをゆっくり回した時は素の CPI=400 で精密に、速く弾いた時だけ
-// 倍率を上げて一気に飛ばす。スクロールレイヤ(5)には掛からない
-// (下の scroller 子ノードがマッチすると base の input-processors はスキップされるため)。
-//
-// 速度の目安 (CPI=400 / レポート間隔 16ms=62.5Hz、軸ごとに独立計算):
-//   cps(counts/sec) = |1レポートの移動量| x 62.5 ≒ 400 x 物理速度[inch/s]
-//     1.0 inch/s -> cps  400
-//     2.0 inch/s -> cps  800
-//     3.25 inch/s -> cps 1300
-//
-// 実効CPI: ~1.0 in/s=400 / 2.0=499 / 2.5=622 / 3.0=795 / 3.25 in/s~=900
-&pointer_accel {
-    input-type = <INPUT_EV_REL>;
-
-    // 低速側は等倍 = 素の CPI 400 が精密操作域の感度になる
-    min-factor = <1000>;          // 1.000x
-    // 高速側の最大倍率。実効 400 x 2.25 = 900 CPI 相当。
-    // CPI を 200->400 に倍増させたので、到達点 900 を保つため
-    // 倍率は 4.5x -> 2.25x に半減させている = 加速の効きが穏やかになる
-    max-factor = <2250>;          // 2.250x
-
-    // ここ以下は等倍のまま = 精密操作域 (~1.0 inch/s)。
-    // CPI 倍増に合わせて 200 -> 400 (物理速度で見た境界は不変)
-    speed-threshold = <400>;
-    // ここで max-factor に到達 (~3.25 inch/s)
-    speed-max = <1300>;
-
-    // 2 = 二次カーブ。閾値直後は緩やかに効き、速度が乗ってから一気に伸びる
-    // (1=リニアだと中速域が過敏になりやすい)
-    acceleration-exponent = <2>;
-
-    // 端数(1未満の移動量)を蓄積して次レポートに繰り越す。
-    // 低 CPI では切り捨て損失が効くので必須
-    track-remainders;
-};
-
-// カーソル慣性 (このリポジトリ内の自作プロセッサ / src/input_processor_pointer_inertia.c)
-// 速く動かして止めた直後だけ、約0.2秒カーソルを滑らせる。
-// &pointer_accel より後ろに置くこと (加速後の速度で滑らせないと
-// 手を離した瞬間に急減速して見えるため)。
-// スクロールの軸固定 (このリポジトリ内の自作プロセッサ)
-&scroll_axis_lock {
-    threshold = <20>;      // 旧 xy_clipper と同じ。スクロール感度は不変
-    release-ms = <200>;    // これだけ無入力なら軸固定を解除
-
-    // Y が勝つ条件は |X|/|Y| <= y-bias/1000。垂直からの境界角 = atan(y-bias/1000)。
-    // 1000(45.0度) -> 800(38.7度) に下げ、横を取りやすくした。
-    // まだ横が出にくければ 700(35.0度)、600(31.0度) と下げる。
-    y-bias = <800>;
-};
-
-&pointer_inertia {
-    tick-ms = <16>;        // センサーのレポート間隔と一致させる
-    duration-ms = <200>;   // 滑る時間の上限 = 要望の 0.2 秒
-    decay = <790>;         // 16ms x 12.5tick で初速の約5%まで減衰
-    // 発動に必要な速度 (counts/sec)。上流に加速プロセッサがある場合は
-    // 「加速後の」値になる点に注意。現在は加速を外しているので生の cps。
-    //   cps = 400(CPI) x 物理速度[inch/s]
-    // 900 = 約 2.25 inch/s。ここまでの調整と同じ発動点を維持している
-    min-speed = <900>;
-    stop = <300>;          // 0.3カウント/tick を下回ったら終了
-    smoothing = <600>;     // 速度推定EMAの新サンプル重み
-};
-
 / {
-    // 未使用。scroller チェーンは &scroll_axis_lock に置き換えた。
-    // xy_clipper はイベントごとに優位軸を選び直す上、Y を 2倍優遇する
-    // (|X| > 2|Y| でないと横が出ない) ため、水平スクロールが実質不可能だった。
     xy_clipper: xy_clipper {
         compatible = "zmk,input-processor-xy-clipper";
         #input-processor-cells = <0>;
@@ -97,72 +26,17 @@
         invert-y = <0>;
     };
 
-    // iOS風 慣性スクロール (mjmjm0101/zmk-input-processor-scroll-inertia)
-    // 縦(Y)のみ。SCROLLレイヤー(5)専用。scale/scale-div は下流の
-    // zip_scroll_scaler 2 5 に合わせる (慣性出力と実スクロールの整合)。
-    scroll_inertia_v: scroll_inertia_v {
-        compatible = "zmk,input-processor-scroll-inertia";
-        #input-processor-cells = <0>;
-        // 1(縦のみ) から 0(両軸) に変更。単軸モードだとモジュールが
-        // 他軸イベントを event->value = 0 で握り潰すため、水平スクロールが
-        // 完全に死んでいた。上流の &scroll_axis_lock が常にどちらか一方の
-        // 軸しか通さないので、両軸にしても斜めに滑ることはない。
-        axis = <0>;       // 0=両軸, 1=Y(縦)のみ, 2=X(横)のみ
-        // layer=-1: 層ゲート/層リセットを無効化。&mo 5(モメンタリ)は
-        // フリック直後にキーを離す→層5 OFF で惰性が即殺されるため。
-        // コースト出力は入力チェーンを通さず直接HIDで送るので、層を
-        // 抜けた後も惰性が継続する(stop/減衰/gesture-timeout で自然終了)。
-        layer = <(-1)>;
-        scale = <2>;      // 下流 zip_scroll_scaler 2 5 に合わせる
-        scale-div = <5>;
-
-        // --- 62.5Hz(16ms)/CPI600 向けチューニング ---
-        // NOTE: CPI は 400 に変更済み。下の閾値は CPI600 前提なので、
-        //       診断用の強制発動を解除する際は start/move を再調整すること。
-        // 既定は 1000CPI/125Hz(8ms)前提。作者の 125Hz→250Hz 値の振り方を
-        // 62.5Hz へ外挿(レート半分: tick倍/min-events半分/friction倍/decay→より減衰)。
-        tick = <16>;           // 62.5Hz = 16ms (既定8=125Hz)
-        // === 診断用: 強制発動テスト ===
-        // どんなスクロールでも必ず arm させ、慣性パイプラインが生きているか確認する。
-        // 惰性が出れば(暴走気味でも)閾値調整だけの問題。出なければ構造問題→ログ調査へ。
-        min-events = <3>;      // ほぼ即 arm 許可
-        start = <1>;           // 事実上どんな速度でも発動
-        move = <1>;            // 事実上どんな移動でも発動
-        decel-samples = <2>;
-        suppress-limit = <25>;
-        decay-fast = <990>;    // 減衰ゆるめ=惰性を長く=見えやすく
-        decay-slow = <990>;
-        decay-tail = <990>;
-        peak-decay = <990>;
-        friction = <10>;       // 摩擦弱め=惰性を長く=見えやすく
-    };
-
     trackball_listener {
         status = "okay";
         compatible = "zmk,input-listener";
         device = <&trackball>;
-        // Auto mouse layer: トラックボール操作時にレイヤを 700ms 一時 active 化
-        // 数字はレイヤ index (例: 2 = MOUSE レイヤ)
-        // input-processors = <&zip_temp_layer 2 700>;
-
-        // カーソル移動時の慣性。scroller (layer 5) がマッチしている間は
-        // この base 側はスキップされるので、スクロールには影響しない。
-        //
-        // 加速(&pointer_accel)は無効化中。素の CPI 400 一定で動く。
-        // 戻す場合はこの行を下の形にして、&pointer_inertia の min-speed を
-        // 加速後の値 (max-factor 2250 なら 1300) に戻すこと:
-        //   input-processors = <&pointer_accel>, <&pointer_inertia>;
-        input-processors = <&pointer_inertia>;
+        input-processors = <&zip_temp_layer 1 700>;
 
         scroller {
             layers = <5>;
             input-processors =
-                // 動き出しで縦/横を確定し、ジェスチャ終了まで固定する
-                // (パラメータは &scroll_axis_lock ノード側で指定)
-                <&scroll_axis_lock>,
+                <&xy_clipper>,
                 <&zip_xy_to_scroll_mapper>,
-                <&zip_scroll_transform (INPUT_TRANSFORM_Y_INVERT)>,
-                <&scroll_inertia_v>,
                 <&zip_scroll_scaler 2 5>;
         };
     };
@@ -230,15 +104,9 @@
         evt-type = <2>;  // INPUT_EV_REL
         x-input-code = <0>;  // INPUT_REL_X
         y-input-code = <1>;  // INPUT_REL_Y
-        // 感度。範囲200-3200/200刻み (300 のような中間値は設定不可)。
-        // これがそのまま精密操作域の感度になる。
-        // 速い時の飛びは &pointer_accel (最大2.25x) で補う
-        cpi = <400>;
+        cpi = <600>;
         swap-xy;
-        // force-awake 削除: idle/active切替のたびに PERFORMANCE レジスタが
-        // 書き換わり、それがカーソルジッター(モード変化時のブレ)のトリガーに
-        // なっていたため。ハード側の RUN/REST 自動ダウンシフトに任せる方が
-        // 省電力にも有利。
+        force-awake;
         wakeup-source;
     };
 };
