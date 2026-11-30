@@ -1,4 +1,5 @@
 name: soa39
 build:
+  cmake: zephyr
   settings:
     board_root: .
