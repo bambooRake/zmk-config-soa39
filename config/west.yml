@@ -25,6 +25,10 @@ manifest:
       remote: cormoran
       revision: main
       import: true
+    - name: zmk-feature-runtime-tapdance
+      remote: cormoran
+      revision: main
+      import: true
     - name: zmk-feature-os-detection
       remote: cormoran
       revision: main
