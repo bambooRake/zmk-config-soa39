@@ -29,7 +29,7 @@
     anti_jitter: anti_jitter {
         compatible = "zmk,input-processor-anti-jitter";
         #input-processor-cells = <0>;
-        threshold = <1>;
+        threshold = <3>;
         window-ms = <60>;
     };
 
