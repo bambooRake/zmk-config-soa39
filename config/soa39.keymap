@@ -126,7 +126,7 @@
         bt_clear_dual: bt_clear_dual {
             compatible = "zmk,behavior-hold-tap";
             label = "BT_CLEAR_DUAL";
-            bindings = <&bt BT_CLR>, <&bt BT_CLR_ALL>;
+            bindings = <&bt BT_CLR &bt BT_CLR_ALL>;
             #binding-cells = <0>;
             tapping-term-ms = <200>;
             flavor = "tap-preferred";
