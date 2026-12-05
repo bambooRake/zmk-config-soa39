@@ -8,6 +8,9 @@ properties:
   "#input-processor-cells":
     type: int
     const: 0
+  track-remainders:
+    type: boolean
+    description: Required by ZMK input_listener
   threshold:
     type: int
     default: 1
