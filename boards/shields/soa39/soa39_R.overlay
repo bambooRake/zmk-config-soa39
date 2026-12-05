@@ -21,7 +21,7 @@
     xy_clipper: xy_clipper {
         compatible = "zmk,input-processor-xy-clipper";
         #input-processor-cells = <0>;
-        threshold = <20>;
+        threshold = <40>;
         invert-x = <0>;
         invert-y = <0>;
     };
