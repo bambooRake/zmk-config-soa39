@@ -21,17 +21,25 @@
     xy_clipper: xy_clipper {
         compatible = "zmk,input-processor-xy-clipper";
         #input-processor-cells = <0>;
-        threshold = <40>;
+        threshold = <20>;
         invert-x = <0>;
         invert-y = <0>;
+    };
+
+    anti_jitter: anti_jitter {
+        compatible = "zmk,input-processor-anti-jitter";
+        #input-processor-cells = <0>;
+        threshold = <1>;
+        window-ms = <60>;
     };
 
     trackball_listener {
         status = "okay";
         compatible = "zmk,input-listener";
         device = <&trackball>;
+        input-processors = <&anti_jitter>;
         // Auto mouse layer 無効。戻すなら:
-        // input-processors = <&zip_temp_layer 1 700>;
+        // input-processors = <&anti_jitter>, <&zip_temp_layer 1 700>;
 
         scroller {
             layers = <5>;

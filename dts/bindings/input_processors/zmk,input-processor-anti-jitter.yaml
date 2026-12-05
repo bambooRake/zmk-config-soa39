@@ -1,0 +1,18 @@
+description: Anti-jitter input processor that suppresses isolated micro-movements
+
+compatible: "zmk,input-processor-anti-jitter"
+
+include: base.yaml
+
+properties:
+  "#input-processor-cells":
+    type: int
+    const: 0
+  threshold:
+    type: int
+    default: 1
+    description: Maximum absolute delta considered micro-movement
+  window-ms:
+    type: int
+    default: 60
+    description: Time window (ms) to treat consecutive micro-movements as intentional
