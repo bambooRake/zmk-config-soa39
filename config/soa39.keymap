@@ -123,10 +123,24 @@
             flavor = "tap-preferred";
         };
 
+        bt_clear_tap: bt_clear_tap {
+            compatible = "zmk,behavior-macro";
+            label = "BT_CLEAR_TAP";
+            #binding-cells = <0>;
+            bindings = <&bt BT_CLR>;
+        };
+
+        bt_clear_all_hold: bt_clear_all_hold {
+            compatible = "zmk,behavior-macro";
+            label = "BT_CLEAR_ALL_HOLD";
+            #binding-cells = <0>;
+            bindings = <&bt BT_CLR_ALL>;
+        };
+
         bt_clear_dual: bt_clear_dual {
             compatible = "zmk,behavior-hold-tap";
             label = "BT_CLEAR_DUAL";
-            bindings = <&bt BT_CLR &bt BT_CLR_ALL>;
+            bindings = <&bt_clear_all_hold &bt_clear_tap>;
             #binding-cells = <0>;
             tapping-term-ms = <200>;
             flavor = "tap-preferred";
