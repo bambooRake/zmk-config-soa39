@@ -12,14 +12,16 @@ manifest:
       url-base: https://github.com/iwk7273
     - name: cormoran
       url-base: https://github.com/cormoran
+    - name: bambooRake
+      url-base: https://github.com/bambooRake
   projects:
     - name: zmk
       remote: cormoran
       revision: main+custom-studio-protocol
       import: app/west.yml
     - name: zmk-feature-runtime-macro
-      remote: cormoran
-      revision: main
+      remote: bambooRake
+      revision: fix/tap-wait
       import: true
     - name: zmk-feature-runtime-combo
       remote: cormoran
