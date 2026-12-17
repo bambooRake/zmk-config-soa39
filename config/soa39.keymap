@@ -192,28 +192,6 @@
 
     combos {
         compatible = "zmk,combos";
-
-        resetR {
-            bindings = <&to 0>;
-            key-positions = <36 35>;
-        };
-
-        m1 {
-            bindings = <&kp RA(RS(F11))>;
-            key-positions = <13 3>;
-        };
-
-        m2 {
-            bindings = <&kp RS(RA(F12))>;
-            key-positions = <4 14>;
-        };
-
-        tab_alt {
-            bindings = <&lm 2 LEFT_ALT>;
-            key-positions = <32 4>;
-            slow-release;
-            timeout-ms = <300>;
-        };
     };
 
     macros {
